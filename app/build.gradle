@@ -2,6 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'ru.espressoman.loyalty'
  compileSdk 35
- defaultConfig { applicationId 'ru.espressoman.loyalty'; minSdk 23; targetSdk 33; versionCode 1; versionName '0.1-test' }
+ defaultConfig { applicationId 'ru.espressoman.loyalty'; minSdk 23; targetSdk 33; versionCode 4; versionName '0.4-design' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }
+dependencies { implementation 'com.journeyapps:zxing-android-embedded:4.3.0' }

@@ -1,0 +1,1 @@
+0.4-design: native Android UI redesign, cream/coffee palette, live balance and purchase preview, bottom shortcuts, collapsible QR and settings. Existing database and package ID retained. Local-only; sync, backups and QR image sharing not implemented. Android compilation and physical terminal testing pending. Existing signing key required for upgrades. Core tests do not test UI.
