@@ -1,0 +1,12 @@
+package ru.espressoman.loyalty;
+import android.app.Activity;import android.os.Bundle;import android.widget.*;import android.view.View;import android.content.SharedPreferences;import java.math.BigDecimal;import java.util.UUID;
+public class MainActivity extends Activity {
+ EditText guest,amount,spent; TextView result; SharedPreferences db;
+ public void onCreate(Bundle b){super.onCreate(b);db=getSharedPreferences("test_only",0);ScrollView s=new ScrollView(this);LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(24,24,24,24);s.addView(l);setContentView(s);TextView title=new TextView(this);title.setText("espresso man\nТЕСТ — не связан с кассой");title.setTextSize(25);l.addView(title);guest=field(l,"ID гостя",false);amount=field(l,"Сумма покупки, ₽",true);spent=field(l,"Списать бонусов, ₽",true);spent.setText("0");result=new TextView(this);result.setTextSize(22);button(l,"Новый тестовый гость",v->{guest.setText(UUID.randomUUID().toString());show();});button(l,"Показать баланс",v->show());button(l,"Рассчитать",v->calculate(false));button(l,"Записать тестовую покупку",v->calculate(true));l.addView(result);}
+ EditText field(LinearLayout l,String hint,boolean num){EditText e=new EditText(this);e.setHint(hint);e.setSingleLine(true);if(num)e.setInputType(8194);l.addView(e);return e;}
+ void button(LinearLayout l,String t,View.OnClickListener f){Button b=new Button(this);b.setText(t);b.setOnClickListener(f);l.addView(b);}
+ String id(){String x=guest.getText().toString().trim();if(x.isEmpty()||x.length()>256)throw new IllegalArgumentException();return x;}
+ long money(EditText e){return new BigDecimal(e.getText().toString().replace(',','.')).movePointRight(2).longValueExact();}
+ void show(){try{result.setText("Баланс: "+db.getLong(id(),0)/100.0+" ₽");}catch(Exception e){result.setText("Укажите ID гостя");}}
+ void calculate(boolean save){try{String key=id();long total=money(amount), debit=money(spent),bal=db.getLong(key,0);if(total<=0||total>100000000)throw new IllegalArgumentException();long delta=Loyalty.sale(total,debit,bal);long next=Loyalty.merge(bal,delta);if(save&&!db.edit().putLong(key,next).commit())throw new IllegalStateException();result.setText((save?"Тестовая запись сохранена":"Предварительный расчёт")+"\nИзменение: "+delta/100.0+" ₽\nБаланс: "+next/100.0+" ₽\nК оплате: "+(total-debit)/100.0+" ₽");}catch(Exception e){result.setText("Проверьте ID, сумму и лимит списания");}}
+}
