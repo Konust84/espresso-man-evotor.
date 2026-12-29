@@ -1,6 +1,7 @@
-name: Android test APK
+name: Espresso Man Release APK
  
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
  
 jobs:
   build:
@@ -22,9 +23,55 @@ jobs:
         with:
           gradle-version: '8.9'
  
-      - run: gradle :app:assembleDebug --no-daemon
+      - name: Build release APK
+        run: gradle :app:assembleRelease --no-daemon
+ 
+      - name: Sign APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -e
+          test -n "$KEYSTORE_PASSWORD"
+ 
+          keytool -genkeypair \
+            -keystore release.p12 \
+            -storetype PKCS12 \
+            -storepass:env KEYSTORE_PASSWORD \
+            -keypass:env KEYSTORE_PASSWORD \
+            -alias espressoman \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Espresso Man"
+ 
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+ 
+          "$TOOLS/zipalign" -f 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            aligned.apk
+ 
+          "$TOOLS/apksigner" sign \
+            --ks release.p12 \
+            --ks-key-alias espressoman \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEYSTORE_PASSWORD \
+            --out EspressoMan.apk \
+            aligned.apk
+ 
+          "$TOOLS/apksigner" verify \
+            --verbose EspressoMan.apk
+ 
+          openssl enc -aes-256-cbc -salt \
+            -pbkdf2 -iter 600000 \
+            -in release.p12 \
+            -out release-key.enc \
+            -pass env:KEYSTORE_PASSWORD
+ 
+          rm -f release.p12
  
       - uses: actions/upload-artifact@v4
         with:
-          name: EspressoMan-test-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: EspressoMan-Release
+          path: |
+            EspressoMan.apk
+            release-key.enc
