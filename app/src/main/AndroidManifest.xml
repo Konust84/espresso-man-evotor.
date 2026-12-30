@@ -14,7 +14,9 @@
         android:label="Espresso Man"
         android:allowBackup="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
- 
+ <meta-data
+    android:name="app_uuid"
+    android:value="81ee2e60-30da-4c86-aeee-3298f37bbc07"/>
         <activity
             android:name=".ScannerActivity"
             android:exported="false"/>
