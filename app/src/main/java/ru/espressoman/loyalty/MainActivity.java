@@ -41,5 +41,28 @@ public class MainActivity extends Activity {
  void show(){try{String g=id();com.google.zxing.common.BitMatrix m=new MultiFormatWriter().encode(g,BarcodeFormat.QR_CODE,240,240);Bitmap b=Bitmap.createBitmap(240,240,Bitmap.Config.ARGB_8888);for(int y=0;y<240;y++)for(int x=0;x<240;x++)b.setPixel(x,y,m.get(x,y)?0xff000000:0xffffffff);qr.setImageBitmap(b);preview();result.setText("Локальный баланс: "+balance(g,events())/100.0+" ₽");}catch(Exception e){result.setText("Некорректный ID");}}
  protected void onActivityResult(int r,int c,Intent d){IntentResult x=IntentIntegrator.parseActivityResult(r,c,d);if(x==null){super.onActivityResult(r,c,d);return;}if(x.getContents()!=null){guest.setText(x.getContents());show();}}
  void calculate(boolean save){try{String g=id(),r=receipt.getText().toString().trim();JSONArray a=events();long p=money(amount),s=money(spent),b=balance(g,a);if(p<=0||p>100000000||r.isEmpty())throw new Exception("Укажите сумму и номер чека");for(int i=0;i<a.length();i++)if(r.equals(a.getJSONObject(i).optString("receipt")))throw new Exception("Чек уже записан");long delta=Loyalty.sale(p,s,b);if(save){append(new JSONObject().put("guest",g).put("receipt",r).put("delta",delta).put("gross",p).put("spent",s).put("kind","sale").put("time",System.currentTimeMillis()));receipt.setText("");amount.setText("");spent.setText("0");preview();}result.setText((save?"Сохранено":"Расчёт")+"\nИзменение: "+delta/100.0+" ₽\nБаланс: "+(b+delta)/100.0+" ₽\nК оплате: "+(p-s)/100.0+" ₽");}catch(Exception e){result.setText("Ошибка: "+(e.getMessage()==null?"проверьте сумму и лимит":e.getMessage()));}}
- void history(){try{String g=id();JSONArray a=events();StringBuilder s=new StringBuilder();for(int i=a.length()-1;i>=0;i--){JSONObject x=a.getJSONObject(i);if(g.equals(x.getString("guest")))s.append(new java.util.Date(x.getLong("time"))).append(" | ").append(x.optString("receipt")).append(" | ").append(x.getLong("delta")/100.0).append(" ₽\n");}result.setText(s.length()==0?"Нет операций":s.toString());}catch(Exception e){result.setText("Ошибка истории");}}
+ void history(){
+    try{
+        String g=guest.getText().toString().trim();
+        if(!g.isEmpty()) g=id();
+        JSONArray a=events();
+        StringBuilder s=new StringBuilder();
+        java.text.SimpleDateFormat fmt=new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss",new java.util.Locale("ru","RU"));
+        for(int i=a.length()-1;i>=0;i--){
+            JSONObject x=a.getJSONObject(i);
+            if(g.isEmpty()||g.equals(x.optString("guest"))){
+                String kind=x.optString("kind");
+                String name="sale".equals(kind)?"Покупка":"refund".equals(kind)?"Возврат":"create".equals(kind)?"Новый гость":"Операция";
+                s.append(fmt.format(new java.util.Date(x.getLong("time"))))
+                 .append(" | ").append(name)
+                 .append(" | ").append(x.optString("receipt"))
+                 .append(" | ").append(rub(x.getLong("delta")))
+                 .append("\n");
+            }
+        }
+        result.setText(s.length()==0?"Нет операций":s.toString());
+    }catch(Exception e){
+        result.setText("Ошибка истории: "+e.getMessage());
+    }
+}
 }
