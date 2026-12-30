@@ -15,7 +15,7 @@ public class MainActivity extends Activity {
  LinearLayout root=column();root.setBackgroundColor(CREAM);scroll=new ScrollView(this);scroll.setFillViewport(true);l=column();l.setPadding(dp(16),dp(12),dp(16),dp(12));scroll.addView(l);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
  TextView brand=text("espresso man",30,INK);brand.setGravity(17);add(l,brand,-2,2);TextView subtitle=text("СИСТЕМА ЛОЯЛЬНОСТИ · 5%",11,MUTED);subtitle.setGravity(17);add(l,subtitle,-2,14);
  LinearLayout card=column();card.setBackground(bg(COFFEE,16));card.setPadding(dp(16),dp(12),dp(16),dp(12));card.addView(text("Баланс гостя",13,0xffd5c6b4));balanceView=text("— ₽",36,0xffffffff);card.addView(balanceView);guestView=text("Выберите гостя · локальный режим",12,0xffd5c6b4);card.addView(guestView);add(l,card,-2,12);
- pair(1,action("Сканировать QR",false,v->startActivityForResult(new Intent(this,ScannerActivity.class),202)),action("Новый гость",false,v->create());
+ pair(1,action("Сканировать QR",false,v->startActivityForResult(new Intent(this,ScannerActivity.class),202)),action("Новый гость",false,v->create()));
  add(l,text("Сумма покупки, ₽",13,MUTED),-2,3);amount=field("0",true);add(l,text("Списать бонусы, ₽",13,MUTED),-2,3);spent=field("0",true);spent.setText("0");receipt=field("Уникальный номер чека",false);
  earnedView=text("Будет начислено: —",15,0xff38734b);add(l,earnedView,-2,5);payView=text("К оплате: —",22,INK);add(l,payView,-2,10);add(l,action("Подтвердить покупку",true,v->calculate(true)),-2,8);
  result=text("",14,INK);result.setTextIsSelectable(true);add(l,result,-2,8);
