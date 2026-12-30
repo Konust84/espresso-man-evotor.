@@ -15,7 +15,7 @@ public class MainActivity extends Activity {
  LinearLayout root=column();root.setBackgroundColor(CREAM);scroll=new ScrollView(this);scroll.setFillViewport(true);l=column();l.setPadding(dp(16),dp(12),dp(16),dp(12));scroll.addView(l);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
  TextView brand=text("espresso man",30,INK);brand.setGravity(17);add(l,brand,-2,2);TextView subtitle=text("СИСТЕМА ЛОЯЛЬНОСТИ · 5%",11,MUTED);subtitle.setGravity(17);add(l,subtitle,-2,14);
  LinearLayout card=column();card.setBackground(bg(COFFEE,16));card.setPadding(dp(16),dp(12),dp(16),dp(12));card.addView(text("Баланс гостя",13,0xffd5c6b4));balanceView=text("— ₽",36,0xffffffff);card.addView(balanceView);guestView=text("Выберите гостя · локальный режим",12,0xffd5c6b4);card.addView(guestView);add(l,card,-2,12);
- pair(l,action("Сканировать QR",false,v->new IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE).setBeepEnabled(false).initiateScan()),action("Новый гость",false,v->create()));
+ pair(1,action("Сканировать QR",false,v->startActivityForResult(new Intent(this,ScannerActivity.class),202)),action("Новый гость",false,v->create());
  add(l,text("Сумма покупки, ₽",13,MUTED),-2,3);amount=field("0",true);add(l,text("Списать бонусы, ₽",13,MUTED),-2,3);spent=field("0",true);spent.setText("0");receipt=field("Уникальный номер чека",false);
  earnedView=text("Будет начислено: —",15,0xff38734b);add(l,earnedView,-2,5);payView=text("К оплате: —",22,INK);add(l,payView,-2,10);add(l,action("Подтвердить покупку",true,v->calculate(true)),-2,8);
  result=text("",14,INK);result.setTextIsSelectable(true);add(l,result,-2,8);
@@ -39,7 +39,16 @@ public class MainActivity extends Activity {
  void refundDialog(){EditText r=new EditText(this);r.setHint("Номер исходного чека");new AlertDialog.Builder(this).setTitle("Полная отмена покупки").setView(r).setNegativeButton("Нет",null).setPositiveButton("Отменить покупку",(d,w)->{try{String g=id(),ref=r.getText().toString().trim();JSONArray a=events();JSONObject sale=null;for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i);if(ref.equals(x.optString("originalReceipt")))throw new Exception("Уже отменено");if(g.equals(x.optString("guest"))&&ref.equals(x.optString("receipt"))&&"sale".equals(x.optString("kind")))sale=x;}if(sale==null)throw new Exception("Чек не найден");append(new JSONObject().put("guest",g).put("kind","refund").put("originalReceipt",ref).put("receipt","refund-"+UUID.randomUUID()).put("delta",Loyalty.fullRefund(sale.getLong("delta"))).put("time",System.currentTimeMillis()));show();}catch(Exception e){result.setText(e.getMessage());}}).show();}
  void create(){try{String g=UUID.randomUUID().toString();append(new JSONObject().put("guest",g).put("delta",0).put("kind","create").put("time",System.currentTimeMillis()));guest.setText(g);show();navigate(1);}catch(Exception e){result.setText("Ошибка создания");}}
  void show(){try{String g=id();com.google.zxing.common.BitMatrix m=new MultiFormatWriter().encode(g,BarcodeFormat.QR_CODE,240,240);Bitmap b=Bitmap.createBitmap(240,240,Bitmap.Config.ARGB_8888);for(int y=0;y<240;y++)for(int x=0;x<240;x++)b.setPixel(x,y,m.get(x,y)?0xff000000:0xffffffff);qr.setImageBitmap(b);preview();result.setText("Локальный баланс: "+balance(g,events())/100.0+" ₽");}catch(Exception e){result.setText("Некорректный ID");}}
- protected void onActivityResult(int r,int c,Intent d){IntentResult x=IntentIntegrator.parseActivityResult(r,c,d);if(x==null){super.onActivityResult(r,c,d);return;}if(x.getContents()!=null){guest.setText(x.getContents());show();}}
+ protected void onActivityResult(int r,int c,Intent d){
+    super.onActivityResult(r,c,d);
+    if(r==202&&c==RESULT_OK&&d!=null){
+        String value=d.getStringExtra("QR_RESULT");
+        if(value!=null){
+            guest.setText(value);
+            show();
+        }
+    }
+}
  void calculate(boolean save){try{String g=id(),r=receipt.getText().toString().trim();JSONArray a=events();long p=money(amount),s=money(spent),b=balance(g,a);if(p<=0||p>100000000||r.isEmpty())throw new Exception("Укажите сумму и номер чека");for(int i=0;i<a.length();i++)if(r.equals(a.getJSONObject(i).optString("receipt")))throw new Exception("Чек уже записан");long delta=Loyalty.sale(p,s,b);if(save){append(new JSONObject().put("guest",g).put("receipt",r).put("delta",delta).put("gross",p).put("spent",s).put("kind","sale").put("time",System.currentTimeMillis()));receipt.setText("");amount.setText("");spent.setText("0");preview();}result.setText((save?"Сохранено":"Расчёт")+"\nИзменение: "+delta/100.0+" ₽\nБаланс: "+(b+delta)/100.0+" ₽\nК оплате: "+(p-s)/100.0+" ₽");}catch(Exception e){result.setText("Ошибка: "+(e.getMessage()==null?"проверьте сумму и лимит":e.getMessage()));}}
  void history(){
     try{
