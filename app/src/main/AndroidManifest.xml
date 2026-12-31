@@ -11,7 +11,8 @@
         android:required="false"/>
  
     <application
-        android:label="Espresso Man"
+        android:label="Espresso Man" 
+        android:icon="@android:drawable/ic_menu_myplaces"
         android:allowBackup="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
  
